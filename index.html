@@ -51,9 +51,9 @@ body::after{
 #recap-entry .entry-header{text-align:center;position:relative}
 #recap-entry .entry-ribbon{display:inline-block;margin:0;padding:4px 16px;border:3px double var(--entry-ink);border-radius:50% 50% 7px 7px / 35% 35% 7px 7px;background:#fff1d2;font:700 14px/1.4 Georgia,"Songti TC",serif;letter-spacing:.09em}
 #recap-entry h1{font:900 clamp(25px,7.5vw,40px)/1.19 "Songti TC","PingFang TC",serif;margin:9px 0 0}
-#recap-entry .entry-mascot{position:relative;isolation:isolate;display:grid;place-items:center;width:min(100%,250px);height:165px;margin:14px auto;border:4px double var(--entry-ink);border-radius:46% 46% 12px 12px / 26% 26% 12px 12px;background:#fff0ce;overflow:hidden}
+#recap-entry .entry-mascot{--mascot-height:165px;position:relative;isolation:isolate;width:min(100%,250px);height:var(--mascot-height);margin:14px auto;border:4px double var(--entry-ink);border-radius:46% 46% 12px 12px / 26% 26% 12px 12px;background:#fff0ce;overflow:hidden}
 #recap-entry .entry-rays{position:absolute;inset:-45%;z-index:-1;background:repeating-conic-gradient(from 4deg,#e79a654d 0 12deg,transparent 12deg 24deg);animation:entry-rays 30s linear infinite}
-#recap-entry .entry-cat{width:140px;height:140px;object-fit:contain;mix-blend-mode:multiply;transform-origin:50% 78%;animation:entry-cat 3s ease-in-out infinite}
+#recap-entry .entry-cat{position:absolute;inset:0;margin:auto;width:calc(var(--mascot-height) - 25px);height:calc(var(--mascot-height) - 25px);object-fit:contain;mix-blend-mode:multiply;transform-origin:50% 78%;animation:entry-cat 3s ease-in-out infinite}
 #recap-entry .entry-petal{position:absolute;color:var(--entry-red);font:26px/1 Georgia,serif;animation:entry-petal 3.8s ease-in-out infinite alternate}
 #recap-entry .entry-petal:first-of-type{left:9%;bottom:24%}
 #recap-entry .entry-petal:last-of-type{right:10%;top:27%;animation-delay:-1.6s}
@@ -275,8 +275,7 @@ body::after{
   }
   #recap-entry{margin:auto;max-height:100%;overflow-y:auto;padding:20px clamp(10px,4vw,20px)}
   #recap-entry h1{white-space:nowrap;font-size:clamp(18px,6.4vw,35px)}
-  #recap-entry .entry-mascot{height:clamp(62px,22dvh,150px);margin:8px auto}
-  #recap-entry .entry-cat{width:auto;height:90%}
+  #recap-entry .entry-mascot{--mascot-height:clamp(62px,22dvh,150px);margin:8px auto}
   #recap-entry form{gap:6px;padding:8px 0 4px}
   #recap-entry .lookup-note{margin:0;font-size:13px}
   .entry-backdrop{visibility:visible}

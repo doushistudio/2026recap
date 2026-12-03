@@ -191,7 +191,11 @@ body::after{
 #doushi-showa .scene .hero::before,#doushi-showa .unseen .hero::before{display:none}
 #doushi-showa .scene-frame{width:100%;height:165px;display:block;object-fit:cover;border:4px double var(--ink);border-radius:48% 48% 14px 14px / 26% 26% 14px 14px}
 #doushi-showa .unseen-frame{background:var(--photo) center/cover}
-#doushi-showa .scene .hero h2,#doushi-showa .award .hero [data-favorite-name]{font-size:clamp(46px,13vw,72px)}
+#doushi-showa :is(.scene,.award) .hero{container-type:inline-size}
+#doushi-showa .hero h2[data-favorite-name]{
+  max-width:100%;white-space:nowrap;overflow-wrap:normal;
+  font-size:min(clamp(46px,13vw,72px),calc(96cqi / var(--scene-characters,4)));
+}
 #doushi-showa .flip-date{display:flex;align-items:baseline;gap:3px;perspective:440px}
 #doushi-showa .flip-date span{display:inline-block;padding:2px 7px 4px;border:3px double var(--ink);border-radius:8px;background:#fff0ce;transform-origin:center 52%;font-size:.82em}
 #doushi-showa .flip-date b{font-size:.5em}
@@ -658,7 +662,11 @@ function showRecap(data) {
     favoritePhoto.src = scenePhotos[favoriteScene];
     favoritePhoto.alt = favoriteScene + '棚景';
   } else if (favoritePhoto) favoritePhoto.hidden = true;
-  root.querySelectorAll('[data-favorite-name]').forEach(label => { label.textContent = favoriteScene; });
+  const sceneCharacters = Math.max(1,[...(favoriteScene || '')].length);
+  root.querySelectorAll('[data-favorite-name]').forEach(label => {
+    label.textContent = favoriteScene;
+    label.style.setProperty('--scene-characters',sceneCharacters);
+  });
   let cover = new Image();
   let coverVersion = 0;
   let avatar = null;

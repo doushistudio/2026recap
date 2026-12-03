@@ -51,6 +51,8 @@ body::after{
 #recap-entry .entry-header{text-align:center;position:relative}
 #recap-entry .entry-ribbon{display:inline-block;margin:0;padding:4px 16px;border:3px double var(--entry-ink);border-radius:50% 50% 7px 7px / 35% 35% 7px 7px;background:#fff1d2;font:700 14px/1.4 Georgia,"Songti TC",serif;letter-spacing:.09em}
 #recap-entry h1{font:900 clamp(25px,7.5vw,40px)/1.19 "Songti TC","PingFang TC",serif;margin:9px 0 0}
+[data-fit-line]{width:100%;min-width:0;max-width:100%;box-sizing:border-box;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+[data-fit-line] > [data-fit-ink]{display:inline-block;white-space:nowrap}
 #recap-entry .entry-mascot{--mascot-height:165px;position:relative;isolation:isolate;width:min(100%,250px);height:var(--mascot-height);margin:14px auto;border:4px double var(--entry-ink);border-radius:46% 46% 12px 12px / 26% 26% 12px 12px;background:#fff0ce;overflow:hidden}
 #recap-entry .entry-rays{position:absolute;inset:-45%;z-index:-1;background:repeating-conic-gradient(from 4deg,#e79a654d 0 12deg,transparent 12deg 24deg);animation:entry-rays 30s linear infinite}
 #recap-entry .entry-cat{position:absolute;inset:0;margin:auto;width:calc(var(--mascot-height) - 25px);height:calc(var(--mascot-height) - 25px);object-fit:contain;mix-blend-mode:multiply;transform-origin:50% 78%;animation:entry-cat 3s ease-in-out infinite}
@@ -360,6 +362,26 @@ body::after{
 <dialog data-dialog aria-label="分享年度回顧"><p>這個瀏覽器無法開啟系統分享。先下載圖片，就能從手機相簿分享。</p><form method="dialog"><button type="button" data-fallback>下載圖片</button><button>關閉</button></form></dialog>
 <div class="reader"><nav class="pager" aria-label="Recap 翻頁"><button type="button" data-prev>← 上一頁</button><button type="button" data-next>下一頁 →</button></nav></div>
 <script>
+function fitRecapLine(line) {
+  let ink = line.firstElementChild;
+  if (!ink || !ink.hasAttribute('data-fit-ink')) {
+    ink = document.createElement('span');
+    ink.setAttribute('data-fit-ink','');
+    ink.append(...line.childNodes);
+    line.append(ink);
+  }
+  line.setAttribute('data-fit-line','');
+  line.style.removeProperty('font-size');
+  const style = getComputedStyle(line);
+  const available = line.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2;
+  if (available <= 0) return;
+  const baseSize = parseFloat(style.fontSize);
+  if (ink.offsetWidth > available) {
+    const scaledSize = baseSize * available / ink.offsetWidth;
+    line.style.fontSize = Math.floor(scaledSize * 10) / 10 + 'px';
+  }
+}
+
 function longestShootingDay(bookings) {
   const days = new Map();
   for (const {date,scene,hours} of bookings) {
@@ -499,6 +521,10 @@ function showRecap(data) {
   let pageVersion = 0;
   let forwardLocked = false;
   let touch = null;
+  function fitVisibleStory() {
+    const lines = pages[current].querySelectorAll('h2:not(.award-stamp), .scene-description, .intertitle p');
+    lines.forEach(fitRecapLine);
+  }
   pages.forEach(page => {
     if (page.classList.contains('share')) return;
     const decorations = document.createElement('div');
@@ -590,6 +616,7 @@ function showRecap(data) {
     line.textContent = page.dataset.intro;
     intertitle.append(line);
     page.append(intertitle);
+    fitRecapLine(line);
     timer = setTimeout(() => {
       intertitle.classList.add('leaving');
       timer = setTimeout(() => {
@@ -607,6 +634,7 @@ function showRecap(data) {
     pages.forEach((page, index) => { page.hidden = index !== current; });
     previous.disabled = current === 0;
     updateNext();
+    fitVisibleStory();
   }
   function go(index) {
     if (index > current && forwardLocked) return;
@@ -617,6 +645,18 @@ function showRecap(data) {
   previous.addEventListener('click', () => go(current - 1));
   next.addEventListener('click', () => go(current + 1));
   const sheets = root.querySelector('.sheets');
+  requestAnimationFrame(fitVisibleStory);
+  window.addEventListener('resize',fitVisibleStory);
+  if (document.fonts) document.fonts.ready.then(fitVisibleStory);
+  if (typeof ResizeObserver === 'function') {
+    let storyWidth;
+    new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width === storyWidth) return;
+      storyWidth = width;
+      fitVisibleStory();
+    }).observe(sheets);
+  }
   sheets.addEventListener('touchstart', event => {
     touch = event.target.closest('input,label,summary,button,dialog') ? null : event.changedTouches[0];
   }, { passive: true });
@@ -898,6 +938,11 @@ function showRecap(data) {
   const recapApiUrl = 'https://script.google.com/macros/s/AKfycbyLWXR6q25AO4f4zfKfqo_qVu_TEn9_10do5Hjtw3KNwRMZEOWfZTfb30DSn2da3nbKNA/exec';
   const entry = document.getElementById('recap-entry');
   entry.querySelector('.entry-cat').src = document.querySelector('.cover-logo').src;
+  const entryTitle = entry.querySelector('h1');
+  const fitEntryTitle = () => fitRecapLine(entryTitle);
+  fitEntryTitle();
+  window.addEventListener('resize',fitEntryTitle);
+  if (document.fonts) document.fonts.ready.then(fitEntryTitle);
   const form = entry.querySelector('form');
   const status = form.querySelector('[role=status]');
   const button = form.querySelector('button');

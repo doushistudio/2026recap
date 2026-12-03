@@ -329,7 +329,7 @@ body::after{
 <section class="scene"><header><span>最常拍的棚景</span><span>05 / 12</span></header><div class="hero"><img class="scene-frame" data-favorite-photo alt=""><p class="scene-kicker">你最常拍的棚景是</p><h2 data-favorite-name>球池</h2><p class="scene-description">你的 12 次預約，有 6 次選了<span data-favorite-name>球池</span>。</p></div></section>
 <section class="timeline" data-intro="翻開你的年度足跡"><header><span>年度足跡</span><span>06 / 12</span></header><h2>12 次，跨越 5 個月份</h2><div data-months></div></section>
 <section class="first"><header><span>年度第一次</span><span>07 / 12</span></header><div class="hero"><div class="flip-date" role="img" aria-label="1 月 17 日"><span aria-hidden="true">01</span><span aria-hidden="true">17</span></div><h2>第一張，從這裡開始</h2><p>你今年第一次到斗室：</p><p>球池 · 14:00–17:00</p></div></section>
-<section class="long"><header><span>年度最長單次</span><span>08 / 12</span></header><div class="hero"><h2>你在斗室待最久的一次</h2><div class="big" data-count="6">6</div><p class="mini count-unit">小時</p><p class="count-detail"></p></div></section>
+<section class="long"><header><span>年度最長單日</span><span>08 / 12</span></header><div class="hero"><h2>你在斗室待最久的一天</h2><div class="big" data-count="6">6</div><p class="mini count-unit">小時</p><div class="count-detail"><p data-longest-date></p><p data-longest-scenes></p></div></div></section>
 <section class="award" data-intro="你今年最常拍的棚景是"><header><span>你的稱號 · 棚景偏好</span><span>09 / 12</span></header><div class="hero"><h2 data-favorite-name>球池</h2><p class="mini award-label">獲得稱號</p><strong class="award-stamp"><span>旱泳冠軍</span></strong></div></section>
 <section class="award" data-intro="另外還有一個稱號"><header><span>你的稱號 · 時間習慣</span><span>10 / 12</span></header><div class="hero"><h2 class="award-stamp"><span>午後貓</span></h2><p>你最常在午後入棚。</p></div></section>
 <section class="award" data-intro="還有還有"><header><span>你的稱號 · 同行方式</span><span>11 / 12</span></header><div class="hero"><h2 class="award-stamp"><span>雙人拍檔</span></h2><p>你最常兩人一起來拍。</p></div></section>
@@ -356,6 +356,26 @@ body::after{
 <dialog data-dialog aria-label="分享年度回顧"><p>這個瀏覽器無法開啟系統分享。先下載圖片，就能從手機相簿分享。</p><form method="dialog"><button type="button" data-fallback>下載圖片</button><button>關閉</button></form></dialog>
 <div class="reader"><nav class="pager" aria-label="Recap 翻頁"><button type="button" data-prev>← 上一頁</button><button type="button" data-next>下一頁 →</button></nav></div>
 <script>
+function longestShootingDay(bookings) {
+  const days = new Map();
+  for (const {date,scene,hours} of bookings) {
+    if (scene === '加租整裝時間') continue;
+    if (!days.has(date)) days.set(date, {date, hours:null, scenes:new Set()});
+    const day = days.get(date);
+    if (Number.isFinite(hours)) day.hours = (day.hours ?? 0) + hours;
+    if (scene) day.scenes.add(scene);
+  }
+  let longest = null;
+  for (const day of days.values()) {
+    if (day.hours === null) continue;
+    const hours = Number(day.hours.toFixed(3));
+    if (!longest || hours > longest.hours || (hours === longest.hours && day.date < longest.date)) {
+      longest = {date:day.date, hours, scenes:[...day.scenes]};
+    }
+  }
+  return longest;
+}
+
 function showRecap(data) {
   const root = document.getElementById('doushi-showa');
   const phoneLayout = matchMedia('(max-width:600px) and (pointer:coarse), (max-width:480px), (max-height:500px) and (pointer:coarse)');
@@ -381,7 +401,8 @@ function showRecap(data) {
   }
   phoneLayout.addEventListener('change', updatePhoneLayout);
   editShare.addEventListener('click', () => editorSheet.showModal());
-  const numberValues = [data.count,data.hours,data.pr,data.longest?.hours];
+  const longestDay = longestShootingDay(data.bookings);
+  const numberValues = [data.count,data.hours,data.pr,longestDay?.hours];
   root.querySelectorAll('[data-count]').forEach((element,index) => {
     const value = numberValues[index] ?? 0;
     element.dataset.count = value;
@@ -419,9 +440,12 @@ function showRecap(data) {
     dateBox.querySelector('span:last-child').textContent = dateParts[2];
     root.querySelector('.first .hero p:last-child').textContent = [first.scene,timing(first)].filter(Boolean).join(' · ');
   } else root.querySelector('.first').remove();
-  if (!data.longest) root.querySelector('.long').remove();
-  else root.querySelector('.count-detail').textContent =
-    [data.longest.date.slice(5).replace('-','.'),data.longest.scene,timing(data.longest)].filter(Boolean).join(' · ');
+  if (!longestDay) root.querySelector('.long').remove();
+  else {
+    const [,month,day] = longestDay.date.split('-');
+    root.querySelector('[data-longest-date]').textContent = Number(month) + ' 月 ' + Number(day) + ' 日';
+    root.querySelector('[data-longest-scenes]').textContent = longestDay.scenes.join('、');
+  }
   const titleNames = titles.filter(Boolean).map(title => title.name);
   const timeline = root.querySelector('[data-months]');
   const byMonth = new Map();
@@ -898,7 +922,7 @@ function showRecap(data) {
         recap.favoriteCount = 0;
         if (recap.titles) delete recap.titles.scene;
       }
-      for (const booking of [...recap.bookings, recap.first, recap.longest]) {
+      for (const booking of [...recap.bookings, recap.first]) {
         if (booking && internalId(booking.scene)) booking.scene = '棚景名稱待確認';
       }
       showRecap(recap);
